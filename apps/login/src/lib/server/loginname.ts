@@ -335,6 +335,17 @@ export async function sendLoginname(command: SendLoginnameCommand) {
 
     // always resend invite or setup email if user has no primary auth method set
     if (!hasPrimaryMethod) {
+      // When the login policy enables `ignoreUnknownUsernames`, the contract is that the
+      // login UI must not reveal whether a given username exists. The default redirect to
+      // `/verify?invite=true` (and, for users with verified email, an auto-sent code)
+      // differentiates existing-but-not-yet-onboarded users from non-existent ones, both
+      // via the response URL and via the email side-channel. Route through the standard
+      // enumeration-prevention helper so this case is indistinguishable from an unknown
+      // user (redirect to `/password`).
+      if (command.ignoreUnknownUsernames) {
+        return preventUserEnumeration(command.organization);
+      }
+
       logger.debug("humanUser.email?.isVerified", {
         isVerified: humanUser?.email?.isVerified,
       });
